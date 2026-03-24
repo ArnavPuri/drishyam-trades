@@ -104,14 +104,22 @@ function getOrderData(rowEl) {
   if (rowEl.classList.contains("show-all-row")) {
     return;
   }
-  let quantity = rowEl.querySelector(".quantity").innerText;
+  const quantityEl = rowEl.querySelector(".quantity");
+  const priceEl = rowEl.querySelector(".average-price");
+  const typeEl = rowEl.querySelector(".transaction-type");
+  const statusEl = rowEl.querySelector(".order-status");
+  const instrumentEl = rowEl.querySelector(".instrument");
+  if (!quantityEl || !priceEl || !typeEl || !statusEl || !instrumentEl) {
+    return;
+  }
+  let quantity = quantityEl.innerText;
   quantity = Number(quantity.split("/")[0].trim());
 
-  let price = rowEl.querySelector(".average-price").innerText;
+  let price = priceEl.innerText;
   if (price.includes("/")) {
     price = price.split("/")[0].trim();
   }
-  price = price.replace(",", "");
+  price = price.replace(/,/g, "");
 
   price = Number(price);
   let timeArr = rowEl.querySelector(".order-timestamp")
@@ -122,21 +130,15 @@ function getOrderData(rowEl) {
   time.setHours(timeArr[0]);
   time.setMinutes(timeArr[1]);
   time.setSeconds(timeArr[2]);
-  const type = rowEl.querySelector(".transaction-type").innerText;
-  const status = rowEl.querySelector(".order-status").innerText;
-  let instrument = rowEl.querySelector(".instrument").innerText;
+  const type = typeEl.innerText;
+  const status = statusEl.innerText;
+  let instrument = instrumentEl.innerText;
   instrument = instrument.replace(/ NFO /gi, "");
   instrument = instrument.replace(/ w /g, "");
-  console.log( { quantity, price, time, type, status, instrument })
   return { quantity, price, time, type, status, instrument };
 }
-const cleanTimeStr = (timeStr = "") => {
-  let trimmedTime = timeStr.split(" ");
-  trimmedTime.pop();
-  return trimmedTime.join("");
-};
 let globalTableRef = null;
-function createTradeTable(allTrades = [new Trade({})]) {
+function createTradeTable(allTrades = []) {
   let tableContainer = document.createElement("div");
   globalTableRef = tableContainer;
   tableContainer.classList.add("summary-container");
@@ -175,15 +177,19 @@ function createTradeSummary(winTrades, loseTrades) {
     card.innerHTML += `<h2>TRADE SUMMARY</h2>`;
     card.innerHTML += `<h2 class="subheading">Winning Trades</h2>`;
     card.innerHTML += `<p>Trades: ${winTrades.length}, Net Profit: ₹${winAmount}</p>`;
-    card.innerHTML += `<p class="success">${(
-      winAmount / winTrades.length
-    ).toFixed(2)} profit per trade</p>`;
+    if (winTrades.length > 0) {
+      card.innerHTML += `<p class="success">${(
+        winAmount / winTrades.length
+      ).toFixed(2)} profit per trade</p>`;
+    }
     card.innerHTML += `<hr>`;
     card.innerHTML += `<h2 class="subheading">Losing Trades</h2>`;
     card.innerHTML += `<p>Trades: ${loseTrades.length}, Net Loss: ₹${loseAmount}</p>`;
-    card.innerHTML += `<p class="danger">${(
-      loseAmount / loseTrades.length
-    ).toFixed(2)} loss per trade</p>`;
+    if (loseTrades.length > 0) {
+      card.innerHTML += `<p class="danger">${(
+        loseAmount / loseTrades.length
+      ).toFixed(2)} loss per trade</p>`;
+    }
     card.innerHTML += `<hr>`;
     card.innerHTML += `<h2>Total: ₹${winAmount + loseAmount} (${
       winTrades.length + loseTrades.length
@@ -193,10 +199,12 @@ function createTradeSummary(winTrades, loseTrades) {
   document.body.appendChild(card);
 }
 
-function tradeOverview(allTrades = [new Trade({})]) {
+function tradeOverview(allTrades = []) {
   if (allTrades.length === 0) {
     createTradeSummary([], []);
+    return;
   }
+  runningPnL = 0;
   let winTrades = [];
   let loseTrades = [];
   for (const trade of allTrades) {
@@ -208,7 +216,8 @@ function tradeOverview(allTrades = [new Trade({})]) {
       console.log("IGNORED", trade);
     }
   }
-  createTradeTable(allTrades);
+  const closedTrades = [...winTrades, ...loseTrades];
+  createTradeTable(closedTrades);
   createTradeSummary(winTrades, loseTrades);
 }
 

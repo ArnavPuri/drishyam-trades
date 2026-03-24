@@ -9,17 +9,15 @@
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.201);
 
 }
-h2 {
+.summary-card h2 {
   font-weight: 700;
   margin: 0px;
 }
-h2.subheading {
+.summary-card h2.subheading {
   font-weight: 700;
   color: rgb(85, 85, 85);
   font-size: 14px;
-  text-transform: uppercase;  
-  
-  
+  text-transform: uppercase;
 }
 .summary-card p{
   margin: 0;
@@ -52,19 +50,23 @@ table.summary thead tr {
 }
 
 table.summary thead th:nth-child(1) {
-  width: 45%;
+  width: 30%;
 }
 
 table.summary thead th:nth-child(2) {
-  width: 20%;
+  width: 18%;
 }
 
 table.summary thead th:nth-child(3) {
-  width: 25%;
+  width: 17%;
 }
 
 table.summary thead th:nth-child(4) {
   width: 15%;
+}
+
+table.summary thead th:nth-child(5) {
+  width: 20%;
 }
 
 table.summary td {
