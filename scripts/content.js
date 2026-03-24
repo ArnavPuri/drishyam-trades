@@ -26,34 +26,23 @@ class Trade {
     this.quantity += orderObj.quantity;
   }
   sellTrade(orderObj) {
-    if (orderObj.quantity === this.quantity) {
+    const sellQty = Math.min(orderObj.quantity, this.quantity);
+    this.profit += Number(
+      (sellQty * orderObj.price - sellQty * this.buyPrice).toFixed(0)
+    );
+    this.quantity -= sellQty;
+    this.sellQuantity += sellQty;
+    this.sellTime = orderObj.time;
+
+    if (this.quantity === 0) {
       this.isClosed = true;
-      this.profit += Number(
-        (
-          this.quantity * orderObj.price -
-          this.quantity * this.buyPrice
-        ).toFixed(0)
-      );
       this.isWin = this.profit >= 0;
-      this.quantity -= orderObj.quantity;
-      this.sellQuantity += orderObj.quantity;
-      this.sellTime = orderObj.time;
       this.duration = (this.sellTime.getTime() - this.buyTime.getTime()) / 1000;
       this.pts = Number((this.profit / this.sellQuantity).toFixed(0));
       this.percentageChange = (
         (this.profit * 100) /
         this.netInvestment
       ).toFixed(2);
-    } else {
-      this.isClosed = false;
-      this.profit += Number(
-        (
-          orderObj.quantity * orderObj.price -
-          orderObj.quantity * this.buyPrice
-        ).toFixed(0)
-      );
-      this.quantity -= orderObj.quantity;
-      this.sellQuantity += orderObj.quantity;
     }
   }
 }
@@ -81,6 +70,7 @@ setTimeout(async () => {
   allOrders.sort((a, b) => a.time - b.time);
 
   const allTrades = [];
+  let ignoredOrders = 0;
   for (const order of allOrders) {
     const existingTrade = allTrades.find(
       (trade) => trade.instrument === order.instrument && !trade.isClosed
@@ -93,8 +83,12 @@ setTimeout(async () => {
     } else if (existingTrade !== undefined) {
       existingTrade.sellTrade(order);
     } else {
-      console.log("Ignored order:", order);
+      ignoredOrders++;
+      console.log("Ignored order (no matching buy):", order);
     }
+  }
+  if (ignoredOrders > 0) {
+    console.warn(`Drishyam: ${ignoredOrders} order(s) ignored (short sells or unmatched orders)`);
   }
 
   tradeOverview(allTrades);
@@ -216,7 +210,7 @@ function tradeOverview(allTrades = []) {
       console.log("IGNORED", trade);
     }
   }
-  const closedTrades = [...winTrades, ...loseTrades];
+  const closedTrades = allTrades.filter((trade) => trade.isClosed);
   createTradeTable(closedTrades);
   createTradeSummary(winTrades, loseTrades);
 }
