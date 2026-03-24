@@ -16,7 +16,7 @@
   "action": {},
   "content_scripts": [
     {
-      "matches": ["https://kite.zerodha.com/orders"],
+      "matches": ["https://kite.zerodha.com/orders*"],
       "css": ["tableStyles.css"],
       "js": ["scripts/content.js"]
     }
