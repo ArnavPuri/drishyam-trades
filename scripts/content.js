@@ -145,7 +145,19 @@ function getOrderData(rowEl) {
   let quantity = quantityEl.innerText;
   quantity = Number(quantity.split("/")[0].trim());
 
-  let price = priceEl.innerText;
+  let priceSpan = priceEl.querySelector("span");
+  let priceText = "";
+  if (priceSpan) {
+    // Get only direct text nodes, ignoring child elements like trigger price div
+    for (const node of priceSpan.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        priceText += node.textContent;
+      }
+    }
+  } else {
+    priceText = priceEl.innerText;
+  }
+  let price = priceText.trim();
   if (price.includes("/")) {
     price = price.split("/")[0].trim();
   }
