@@ -103,7 +103,14 @@ setTimeout(async () => {
     if (order) allOrders.push(order);
   }
   allOrders = allOrders.filter((order) => order.status === "COMPLETE");
-  allOrders.sort((a, b) => a.time - b.time);
+  // Timestamps are only second-resolution, so same-second orders tie. Break
+  // ties by processing BUY before SELL to avoid orphaning a same-second sell
+  // (which would drop its P&L and leave the buy as a phantom open trade).
+  allOrders.sort((a, b) => {
+    if (a.time - b.time !== 0) return a.time - b.time;
+    if (a.type === b.type) return 0;
+    return a.type === "BUY" ? -1 : 1;
+  });
 
   const allTrades = [];
   let ignoredOrders = 0;
@@ -127,7 +134,7 @@ setTimeout(async () => {
     console.warn(`Drishyam: ${ignoredOrders} order(s) ignored (short sells or unmatched orders)`);
   }
 
-  tradeOverview(allTrades);
+  tradeOverview(allTrades, ignoredOrders);
 }, 1200);
 
 function getOrderData(rowEl) {
@@ -255,7 +262,7 @@ function createTradeTable(closedTrades, sortKey = null, sortAsc = true) {
   document.body.appendChild(tableContainer);
 }
 
-function createTradeSummary(winTrades, loseTrades, openTrades) {
+function createTradeSummary(winTrades, loseTrades, openTrades, ignoredOrders = 0) {
   if (globalCardRef) globalCardRef.remove();
 
   let card = document.createElement("div");
@@ -295,6 +302,10 @@ function createTradeSummary(winTrades, loseTrades, openTrades) {
     card.innerHTML += `<hr>`;
     card.innerHTML += `<h2>Total: ${formatINR(winAmount + loseAmount)} (${totalClosed} trades)</h2>`;
     card.innerHTML += `<h2>Net Points: ${netPoints}</h2>`;
+  }
+
+  if (ignoredOrders > 0) {
+    card.innerHTML += `<p class="ignored-warning">⚠ ${ignoredOrders} order(s) unmatched (short sells or unmatched orders) — P&L may be incomplete</p>`;
   }
 
   document.body.appendChild(card);
@@ -344,9 +355,9 @@ function createOpenTradesSection(openTrades) {
   document.body.appendChild(container);
 }
 
-function tradeOverview(allTrades = []) {
+function tradeOverview(allTrades = [], ignoredOrders = 0) {
   if (allTrades.length === 0) {
-    createTradeSummary([], [], []);
+    createTradeSummary([], [], [], ignoredOrders);
     createToggleButton();
     return;
   }
@@ -367,7 +378,7 @@ function tradeOverview(allTrades = []) {
   }
   const closedTrades = allTrades.filter((trade) => trade.isClosed);
   createTradeTable(closedTrades);
-  createTradeSummary(winTrades, loseTrades, openTrades);
+  createTradeSummary(winTrades, loseTrades, openTrades, ignoredOrders);
   createOpenTradesSection(openTrades);
   createToggleButton();
 }
